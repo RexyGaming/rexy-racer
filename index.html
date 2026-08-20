@@ -398,7 +398,26 @@ addEventListener('mousemove',e=>{
   }
 });
 cv.addEventListener('click',()=>{ if(S.phase==='armed') tryLock(); });
+// Discreet leaderboard reset for whoever is running the stand: Ctrl+Alt+R.
+// Obscurity rather than security - it keeps a curious player from wiping the
+// board, it would not stop anyone who reads the page source.
+function resetBoard(){
+  const n=BOARD.length;
+  if(!n){ alert('Leaderboard is already empty.'); return; }
+  const NL=String.fromCharCode(10);
+  if(confirm('Clear the leaderboard?'+NL+NL+n+' score'+(n===1?'':'s')+' will be deleted. This cannot be undone.')){
+    BOARD=[];
+    try{ localStorage.removeItem('rexyBoard'); }catch(e){}
+    renderStartBoard();
+    if(typeof renderEndBoard==='function' && pendingEntry) renderEndBoard();
+    alert('Leaderboard cleared.');
+  }
+}
+
 addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.altKey&&(e.key==='r'||e.key==='R')&&document.activeElement!==$('pname')){
+    e.preventDefault(); resetBoard(); return;
+  }
   if(e.key==='Escape'&&document.exitPointerLock) document.exitPointerLock();
   // F toggles full screen, but not while typing a name into the leaderboard
   if((e.key==='f'||e.key==='F') && document.activeElement!==$('pname')) toggleFull();
