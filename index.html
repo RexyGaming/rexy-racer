@@ -100,6 +100,7 @@
   <div class="row hidden" id="pauseRow">
     <button class="btn" id="btnResume">Resume</button>
     <button class="btn ghost" id="btnRestart">Restart level</button>
+    <button class="btn ghost" id="btnFull2">Full screen</button>
     <button class="btn ghost" id="btnMenu">Main menu</button>
   </div>
 </div>
@@ -122,13 +123,17 @@
       <li>Go right through something, or stray well off the track, and you're <b>out</b>
           &mdash; a gravestone marks the spot and the run starts over.</li>
       <li><b>Esc</b> pauses &mdash; resume, restart or quit from there.</li>
+      <li><b>F</b> toggles full screen at any time.</li>
     </ul>
     <div class="sens">
       <label>Wheel sensitivity <span id="sensVal">1.00</span></label>
       <input type="range" id="sens" min="0.2" max="3" step="0.05" value="1">
     </div>
     <label class="sndrow"><input type="checkbox" id="sndTog" checked> Sound</label>
-    <button class="btn" id="btnStart">Start</button>
+    <div class="row" style="margin-bottom:4px">
+      <button class="btn" id="btnStart">Start</button>
+      <button class="btn ghost" id="btnFull">Full screen</button>
+    </div>
     <div id="startBoard"></div>
   </div>
 </div>
@@ -393,13 +398,45 @@ addEventListener('mousemove',e=>{
   }
 });
 cv.addEventListener('click',()=>{ if(S.phase==='armed') tryLock(); });
-addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.exitPointerLock) document.exitPointerLock(); });
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&document.exitPointerLock) document.exitPointerLock();
+  // F toggles full screen, but not while typing a name into the leaderboard
+  if((e.key==='f'||e.key==='F') && document.activeElement!==$('pname')) toggleFull();
+});
 
 function begin(){
   $('ovStart').classList.add('hidden');
   $('ovEnd').classList.add('hidden');
   newRun();
 }
+// ---- full screen ----
+function fsElement(){ return document.fullscreenElement||document.webkitFullscreenElement||null; }
+function toggleFull(){
+  try{
+    const el=document.documentElement;
+    if(!fsElement()){
+      const fn=el.requestFullscreen||el.webkitRequestFullscreen;
+      if(fn) fn.call(el);
+    } else {
+      const fn=document.exitFullscreen||document.webkitExitFullscreen;
+      if(fn) fn.call(document);
+    }
+  }catch(e){}
+}
+function labelFull(){
+  const t=fsElement()?'Exit full screen':'Full screen';
+  if($('btnFull')) $('btnFull').textContent=t;
+  if($('btnFull2')) $('btnFull2').textContent=t;
+}
+if(!(document.fullscreenEnabled||document.webkitFullscreenEnabled)){
+  if($('btnFull')) $('btnFull').classList.add('hidden');
+  if($('btnFull2')) $('btnFull2').classList.add('hidden');
+}
+$('btnFull').onclick=toggleFull;
+$('btnFull2').onclick=toggleFull;
+document.addEventListener('fullscreenchange',()=>{ labelFull(); resize(); });
+document.addEventListener('webkitfullscreenchange',()=>{ labelFull(); resize(); });
+
 $('sndTog').checked=soundOn;
 $('sndTog').addEventListener('change',function(){ soundOn=this.checked; store.set('rexySound',soundOn?'1':'0'); });
 $('btnStart').onclick=begin; $('btnAgain').onclick=begin; $('btnSkip').onclick=begin;
